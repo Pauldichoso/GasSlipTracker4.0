@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fleet Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .sidebar-link { transition: all 0.2s ease; border-left: 3px solid transparent; }
+        .sidebar-link:hover, .sidebar-link.active { border-left-color: #60a5fa; background: rgba(255,255,255,0.1); }
+        .card { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .card:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); }
+        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .btn-primary:hover { background: linear-gradient(135deg, #5a6fd6 0%, #6a4190 100%); }
+        .login-bg { background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%); }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 768px) { .sidebar { position: fixed; z-index: 50; transform: translateX(-100%); transition: transform 0.3s ease; } .sidebar.open { transform: translateX(0); } }
+        .admin-only { display: none; }
+    </style>
+
+    <div id="login-screen" class="login-bg min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white/10 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-full max-w-md border border-white/20">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full mx-auto mb-4 flex items-center justify-center">
+                    <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <h2 class="text-3xl font-bold text-white">Fleet Manager</h2>
+                <p class="text-gray-300 mt-2">Sign in to continue</p>
+            </div>
+            <div class="space-y-4 mb-6">
+                <input type="text" id="login-username" placeholder="Username" class="w-full p-3 rounded-xl bg-white/20 text-white placeholder-gray-400 border border-white/20 focus:outline-none focus:border-white/50" onkeypress="if(event.key==='Enter')document.getElementById('login-password').focus()">
+                <input type="password" id="login-password" placeholder="Password" class="w-full p-3 rounded-xl bg-white/20 text-white placeholder-gray-400 border border-white/20 focus:outline-none focus:border-white/50" onkeypress="if(event.key==='Enter')login()">
+                <p id="login-error" class="text-red-400 text-sm hidden">Invalid username or password</p>
+            </div>
+            <button onclick="login()" class="w-full btn-primary text-white p-3 rounded-xl font-medium hover:shadow-lg transition-all">Login</button>
+            <div class="mt-4 text-center text-gray-400 text-sm">
+                <p>Default: admin / 123456</p>
+                <p>or user / 123456</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-view" class="hidden flex h-screen">
+        <button onclick="toggleSidebar()" class="md:hidden fixed top-4 left-4 z-50 bg-slate-800 text-white p-2 rounded-lg">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        </button>
+        <aside id="sidebar" class="sidebar w-64 bg-gradient-to-b from-slate-900 to-slate-800 text-white p-6 flex flex-col">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="w-10 h-10 bg-gradient-to-br from-blue-400 to-purple-500 rounded-xl flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                </div>
+                <h1 class="text-xl font-bold">Fleet Manager</h1>
+            </div>
+            <nav class="space-y-2 flex-1">
+                <button onclick="showPage('analytics')" class="sidebar-link block w-full text-left p-3 rounded-lg" id="nav-analytics">
+                    <span class="flex items-center gap-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>Data Analytics</span>
+                </button>
+                <button onclick="showPage('vehicles')" class="sidebar-link block w-full text-left p-3 rounded-lg" id="nav-vehicles">
+                    <span class="flex items-center gap-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>Vehicle Info</span>
+                </button>
+                <button onclick="showPage('applications')" id="nav-applications" class="sidebar-link admin-only hidden block w-full text-left p-3 rounded-lg">
+                    <span class="flex items-center gap-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>Applications</span>
+                </button>
+                <button onclick="showPage('trash-bin')" id="nav-trash-bin" class="sidebar-link admin-only hidden block w-full text-left p-3 rounded-lg">
+                    <span class="flex items-center gap-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>Trash Bin</span>
+                </button>
+                <button onclick="showPage('gas-slip')" class="sidebar-link block w-full text-left p-3 rounded-lg" id="nav-gas-slip">
+                    <span class="flex items-center gap-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>Gas Slip</span>
+                </button>
+                <button onclick="showPage('settings')" class="sidebar-link block w-full text-left p-3 rounded-lg" id="nav-settings">
+                    <span class="flex items-center gap-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>Settings</span>
+                </button>
+                <button onclick="showPage('profile')" class="sidebar-link block w-full text-left p-3 rounded-lg" id="nav-profile">
+                    <span class="flex items-center gap-3"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>Profile</span>
+                </button>
+            </nav>
+            <button onclick="logout()" class="mt-auto flex items-center gap-3 p-3 rounded-lg hover:bg-red-500/20 text-red-400 hover:text-red-300 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>Logout
+            </button>
+        </aside>
+
+        <main class="flex-1 p-6 md:p-8 overflow-y-auto bg-gradient-to-br from-gray-50 to-gray-100">
+            
+            <section id="analytics" class="page fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl md:text-3xl font-bold text-gray-800">Data Analytics</h2>
+                    <span class="bg-blue-100 text-blue-700 px-3 py-1 rounded-full text-sm font-medium">Overview</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="card bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div><p class="text-gray-500 text-sm">Total Fuel</p><p class="text-2xl font-bold text-gray-800">860L</p></div>
+                            <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center"><svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg></div>
+                        </div>
+                    </div>
+                    <div class="card bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div><p class="text-gray-500 text-sm">Cost</p><p class="text-2xl font-bold text-gray-800">$1,240</p></div>
+                            <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center"><svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
+                        </div>
+                    </div>
+                    <div class="card bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                        <div class="flex items-center justify-between">
+                            <div><p class="text-gray-500 text-sm">Vehicles</p><p class="text-2xl font-bold text-gray-800">12</p></div>
+                            <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center"><svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Fuel Usage Trends</h3>
+                    <canvas id="usageChart" class="w-full"></canvas>
+                </div>
+            </section>
+
+            <section id="vehicles" class="page hidden fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl md:text-3xl font-bold text-gray-800">Vehicle Information</h2>
+                    <span class="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-sm font-medium">Fleet</span>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <table class="w-full text-left">
+                        <thead><tr class="border-b border-gray-200"><th class="pb-3 text-gray-600 font-semibold">Vehicle</th><th class="pb-3 text-gray-600 font-semibold">Status</th><th class="pb-3 text-gray-600 font-semibold">Action</th></tr></thead>
+                        <tbody>
+                            <tr class="border-b border-gray-100 hover:bg-gray-50"><td class="py-4 font-medium">Truck #1</td><td class="py-4"><span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm">Available</span></td><td class="py-4"><button class="text-blue-600 hover:text-blue-800 font-medium">Apply</button></td></tr>
+                            <tr class="border-b border-gray-100 hover:bg-gray-50"><td class="py-4 font-medium">Truck #2</td><td class="py-4"><span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-sm">In Use</span></td><td class="py-4"><button class="text-blue-600 hover:text-blue-800 font-medium">Apply</button></td></tr>
+                            <tr class="hover:bg-gray-50"><td class="py-4 font-medium">Van #1</td><td class="py-4"><span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-sm">Available</span></td><td class="py-4"><button class="text-blue-600 hover:text-blue-800 font-medium">Apply</button></td></tr>
+                        </tbody>
+                    </table>
+                    <div id="admin-vehicle-controls" class="hidden mt-6 border-t border-gray-200 pt-6">
+                        <button onclick="addVehicle()" class="btn-primary text-white px-6 py-3 rounded-xl font-medium hover:shadow-lg transition-all">+ Add New Vehicle</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="gas-slip" class="page hidden fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl md:text-3xl font-bold text-gray-800">Gas Slips</h2>
+                    <span class="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-sm font-medium">Receipts</span>
+                </div>
+                
+                <!-- Upload Section -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-6">
+                    <div class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center mb-6 hover:border-indigo-400 transition-colors">
+                        <svg class="w-12 h-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                        <p class="text-gray-500 mb-2">Drag and drop your receipt here</p>
+                        <p class="text-gray-400 text-sm">or click to browse</p>
+                        <input type="file" onchange="handleFileUpload(event)" class="mt-4 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                    </div>
+                    <button onclick="submitReceipt()" class="btn-primary text-white px-6 py-3 rounded-xl font-medium hover:shadow-lg transition-all w-full md:w-auto">Submit Receipt</button>
+                </div>
+                
+                <!-- Receipt History Section -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 class="text-lg font-semibold mb-4 text-gray-800">Receipt History</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="border-b border-gray-200">
+                                    <th class="pb-3 text-gray-600 font-semibold">ID</th>
+                                    <th class="pb-3 text-gray-600 font-semibold">Vehicle</th>
+                                    <th class="pb-3 text-gray-600 font-semibold">Driver</th>
+                                    <th class="pb-3 text-gray-600 font-semibold">Liters</th>
+                                    <th class="pb-3 text-gray-600 font-semibold">Amount</th>
+                                    <th class="pb-3 text-gray-600 font-semibold">Date</th>
+                                    <th class="pb-3 text-gray-600 font-semibold">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="receipt-history-body">
+                                <tr><td colspan="7" class="py-4 text-center text-gray-500">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Vehicle Applications (Admin Only) -->
+            <section id="applications" class="page hidden fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl md:text-3xl font-bold text-gray-800">Vehicle Applications</h2>
+                    <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-sm font-medium">Pending</span>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="pb-3 text-gray-600 font-semibold">Vehicle</th>
+                                <th class="pb-3 text-gray-600 font-semibold">Applicant</th>
+                                <th class="pb-3 text-gray-600 font-semibold">Applied Date</th>
+                                <th class="pb-3 text-gray-600 font-semibold">Status</th>
+                                <th class="pb-3 text-gray-600 font-semibold">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="applications-table-body">
+                            <tr><td colspan="5" class="py-4 text-center text-gray-500">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Trash Bin (Admin Only) -->
+            <section id="trash-bin" class="page hidden fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl md:text-3xl font-bold text-gray-800">Trash Bin</h2>
+                    <span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm font-medium">Rejected</span>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <div class="flex justify-end mb-4">
+                        <button onclick="emptyTrashBin()" class="text-red-600 hover:text-red-800 font-medium text-sm">Empty Trash Bin</button>
+                    </div>
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="pb-3 text-gray-600 font-semibold">Vehicle</th>
+                                <th class="pb-3 text-gray-600 font-semibold">Applicant</th>
+                                <th class="pb-3 text-gray-600 font-semibold">Applied Date</th>
+                                <th class="pb-3 text-gray-600 font-semibold">Rejected Date</th>
+                                <th class="pb-3 text-gray-600 font-semibold">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trash-table-body">
+                            <tr><td colspan="5" class="py-4 text-center text-gray-500">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="settings" class="page hidden fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl md:text-3xl font-bold text-gray-800">Settings</h2>
+                    <span class="bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm font-medium">Config</span>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+                            <div><h3 class="font-semibold text-gray-800">Notifications</h3><p class="text-gray-500 text-sm">Receive alerts for low fuel</p></div>
+                            <button onclick="toggleSetting('notifications')" id="toggle-notifications" class="w-12 h-6 bg-indigo-600 rounded-full relative"><span class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full"></span></button>
+                        </div>
+                        <div class="flex items-center justify-between pb-4 border-b border-gray-100">
+                            <div><h3 class="font-semibold text-gray-800">Dark Mode</h3><p class="text-gray-500 text-sm">Switch to dark theme</p></div>
+                            <button onclick="toggleSetting('darkMode')" id="toggle-darkMode" class="w-12 h-6 bg-gray-300 rounded-full relative"><span class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full"></span></button>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div><h3 class="font-semibold text-gray-800">Auto Sync</h3><p class="text-gray-500 text-sm">Automatically sync data</p></div>
+                            <button onclick="toggleSetting('autoSync')" id="toggle-autoSync" class="w-12 h-6 bg-indigo-600 rounded-full relative"><span class="absolute right-1 top-1 w-4 h-4 bg-white rounded-full"></span></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="profile" class="page hidden fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl md:text-3xl font-bold text-gray-800">User Profile</h2>
+                    <span class="bg-pink-100 text-pink-700 px-3 py-1 rounded-full text-sm font-medium">Account</span>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <div class="flex items-center gap-6 mb-6">
+                        <div class="w-20 h-20 bg-gradient-to-br from-blue-400 to-purple-500 rounded-2xl flex items-center justify-center">
+                            <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-800" id="user-display">User</h3>
+                            <p class="text-gray-500">Fleet Manager</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        <div class="p-4 bg-gray-50 rounded-xl"><p class="text-gray-500 text-sm">Email</p><p class="font-medium">user@fleet.com</p></div>
+                        <div class="p-4 bg-gray-50 rounded-xl"><p class="text-gray-500 text-sm">Phone</p><p class="font-medium">+1 234 567 890</p></div>
+                    </div>
+                    <div id="admin-user-management" class="hidden mt-6 pt-6 border-t border-gray-200">
+                        <h3 class="font-bold text-gray-800 mb-4">Admin Management</h3>
+                        <button onclick="openUserManagement()" class="bg-red-500 text-white px-6 py-3 rounded-xl font-medium hover:bg-red-600 transition-all">Manage User Accounts</button>
+                    </div>
+                    <button onclick="logout()" class="mt-6 bg-gray-800 text-white px-6 py-3 rounded-xl font-medium hover:bg-gray-900 transition-all">Logout</button>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="database.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
